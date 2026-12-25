@@ -1,0 +1,95 @@
+# The screenshots of docs/screenshots and the hub card: tests/run_host.sh tests/scripts/shots.txt (SCORDATURA)
+# buttons: 0 OCT- 1 OCT+ 2 FX 3 SEL 4 ENV 5 LFO 6 EDIT 7 GLO 8 HOME 9 SAVE 10 ARP 11 SEQ 12 PLAY 13 REC
+# encoders: 0 SELECT 1 ALGORITHM 2..5 KNOB1..4 6 PRESETS      key 7 is the C of the octave on the screen
+900 shot
+# chance over all five octaves, kept in slot 1; again, in slot 3
+2000 btn 8
+2100 btndown 8
+2900 btnup 8
+3000 btn 9
+3100 btn 9
+3300 btn 8
+3400 btndown 8
+4200 btnup 8
+4300 btn 9
+4310 enc 2 2
+4400 btn 9
+4500 btn 8
+4600 btn 8
+# a held chord, with a low note in another octave
+4700 btn 3
+4800 keys 0x80
+4850 keys 0x4080
+4900 keys 0x4081
+4950 keys 0x4481
+5000 keys 0
+5200 enc 2 9
+7000 shot
+7100 btn 8
+9000 shot
+9100 btn 8
+9200 btn 7
+9210 enc 3 1
+9300 btn 8
+9400 btn 7
+9410 enc 3 -1
+9420 enc 3 18
+9430 enc 2 2
+9500 btn 8
+11200 shot
+11300 btn 7
+11310 enc 3 -18
+11320 enc 2 -2
+13000 shot
+13010 btn 7
+14700 shot
+14800 btn 6
+16500 shot
+16510 enc 0 1
+16520 enc 3 6
+18200 shot
+18210 enc 0 1
+19900 shot
+19910 enc 0 1
+20000 btn 4
+21700 shot
+21800 btn 2
+21810 enc 2 15
+21820 enc 3 15
+23500 shot
+23600 btn 5
+25300 shot
+25400 btn 3
+25500 btn 10
+25600 btn 10
+25700 enc 4 1
+25800 keys 0x4480
+28000 shot
+28100 keys 0
+28200 btn 10
+28300 btn 13
+28400 keys 0x80
+28500 keys 0
+28600 keys 0x400
+28700 keys 0
+28800 btn 3
+28900 keys 0x4480
+29000 keys 0
+29100 keys 0x20000
+29200 keys 0
+29300 keys 0x4000
+29400 keys 0
+29500 btn 3
+29600 keys 0x1000
+29700 keys 0
+29800 btn 13
+29900 btn 12
+32950 shot
+33000 btn 12
+33100 btn 9
+33110 enc 2 -7
+33120 enc 3 1
+33130 enc 5 10
+33140 enc 4 30
+35500 shot
+36000 end

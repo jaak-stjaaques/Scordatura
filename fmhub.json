@@ -1,0 +1,12 @@
+{
+  "what": "A synth out of tune on purpose. Every note of the keyboard has a tuning (up to a quarter tone), an LFO rate, a place in the stereo field and a tone of its own: 60 notes, on a HOME page that shows them all, your scale, and the notes that are sounding. The ARP and the SEQ play them that way and follow the knobs live. Chance, copy an octave, undo, 8 slots, and MORPH from one tuning to another in up to a minute. Three engines: a prepared PIANO (felt, rubber, screws, coins), FM and ANALOG. HOLD, CRUSH, stereo ECHO, HALL, 55 scales.",
+  "kinds": [
+    "synth",
+    "experimental"
+  ],
+  "play": "https://joakimeriksson.github.io/fm1-emu/",
+  "cheat": "https://github.com/jaak-stjaaques/Scordatura/blob/main/docs/OPERATOR-MANUAL.md",
+  "image": "docs/fmhub-card.png",
+  "color": "#FF684E",
+  "sounds": "presets"
+}
