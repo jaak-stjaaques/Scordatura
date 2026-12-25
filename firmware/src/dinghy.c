@@ -1474,7 +1474,7 @@ static void app_main(void)
 #endif
         }
         uint32_t ts = 2166136261u;
-        if (page == P_HOME) ts = 0x10000u | (uint32_t)sel_key << 24 | (uint32_t)set.key << 8 | set.scale;
+        if (page == P_HOME) ts = 1u << 16 | (uint32_t)sel_key << 24 | (uint32_t)set.key << 8 | set.scale;
         else { for (const char *c = page_title(page); *c; c++) ts = (ts ^ (uint8_t)*c) * 16777619u; ts ^= (uint32_t)page << 24; }
         if (ts != title_state) {
             lcd_fill(UI_LEFT, 10, UI_WIDTH - UI_BATTERY_WIDTH - 4u, 26, C_BG);
