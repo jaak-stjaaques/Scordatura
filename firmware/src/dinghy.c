@@ -243,7 +243,6 @@ static pdef_t pdef(uint32_t id)
         {0, LFO_TARGETS - 1, 1}, {0, 100, 2}, {0, 100, 2}, {0, LFO_SHAPES - 1, 1}, {0, 1, 1},
         {0, ARP_PATTERNS - 1, 1}, {0, RATES - 1, 1}, {1, 4, 1}, {10, 100, 5}, {0, 1, 1}};
     if (id == PR_ENG) return (pdef_t){0, NENG - 1, 1};
-    if (id == PR_EDIT + 2) return (pdef_t){0, OBJECTS - 1, 1};
     if (id == PR_EDIT + 4) return (pdef_t){0, RATIOS - 1, 1};
     if (id == PR_EDIT + 8) return (pdef_t){0, WV_TOP, 1};
     if (id >= PR_CRUSH) return tail[id - PR_CRUSH];
@@ -253,26 +252,26 @@ typedef struct { uint8_t v[NPARAM]; } patch_t;
 static patch_t pat;
 #define ENG (pat.v[PR_ENG] % NENG)
 
-/* the factory sounds: the engine | PIANO: HAMMER RING OBJECT PREPARE | FM: RATIO BRIGHT FALL BELL | ANALOG: WAVE CUTOFF RESO
+/* the factory sounds: the engine | FOLD: FOLD SHAPE SNAP FALL | FM: RATIO BRIGHT FALL BELL | ANALOG: WAVE CUTOFF RESO
  * SWEEP | the three envelopes | FX: CRUSH ECHO TIME HALL | LFO: TARGET SPEED DEPTH SHAPE ON | ARP */
 #define FACTORY 9u
 #define E_FM 2, 40, 40, 20
 #define E_AN WV_SAW, 46, 20, 30
-#define E_PI 50, 70, OB_MIXED, 50
-#define V_PI 0, 80, 100, 44
+#define E_FO 30, 20, 50, 46
+#define V_FO 0, 64, 40, 50
 #define V_FM 0, 70, 0, 52
 #define V_AN 20, 60, 70, 50
 #define A_0 AP_UP, 3, 1, 60, 0
 static const struct { const char *name; uint8_t v[NPARAM]; } factory[FACTORY] = {
-    {"PREPARED", {EN_PIANO, 50, 72, OB_MIXED, 55, E_FM, E_AN, V_PI, V_FM, V_AN, 0, 0, 3, 30, LT_PITCH, 50, 26, LS_SINE, 1, A_0}},
-    {"PARLOUR", {EN_PIANO, 34, 84, OB_NONE, 0, E_FM, E_AN, 0, 80, 100, 52, V_FM, V_AN, 0, 12, 3, 40, LT_PITCH, 40, 20, LS_WALK, 1, A_0}},
-    {"SCREWS", {EN_PIANO, 74, 60, OB_SCREW, 80, E_FM, E_AN, V_PI, V_FM, V_AN, 14, 30, 2, 26, LT_VOLUME, 50, 40, LS_SINE, 1, AP_UPDOWN, 5, 2, 50, 0}},
-    {"GLASS KEYS", {EN_FM, E_PI, 1, 34, 46, 44, E_AN, V_PI, 0, 74, 0, 56, V_AN, 0, 16, 3, 34, LT_VOLUME, 50, 34, LS_SINE, 1, A_0}},
-    {"TIN BELLS", {EN_FM, E_PI, 5, 46, 62, 30, E_AN, V_PI, 0, 76, 0, 66, V_AN, 0, 26, 3, 46, LT_PITCH, 46, 22, LS_SINE, 1, AP_RANDOM, 3, 2, 80, 0}},
-    {"WORN TAPE", {EN_FM, E_PI, 3, 28, 80, 0, E_AN, V_PI, 34, 70, 80, 64, V_AN, 30, 14, 4, 50, LT_PITCH, 38, 40, LS_WALK, 1, A_0}},
-    {"SOFT FLOOR", {EN_ANALOG, E_PI, E_FM, WV_SAW_SUB, 38, 16, 16, V_PI, V_FM, 46, 70, 80, 66, 0, 10, 3, 50, LT_TONE, 44, 50, LS_SINE, 1, A_0}},
-    {"SMALL ROOM BASS", {EN_ANALOG, E_PI, E_FM, WV_SQR_SUB, 26, 44, 50, V_PI, V_FM, 0, 50, 30, 36, 10, 0, 2, 8, LT_TONE, 50, 20, LS_RANDOM, 1, AP_PLAYED, 5, 1, 50, 0}},
-    {"CROOKED LEAD", {EN_ANALOG, E_PI, E_FM, WV_SQUARE, 56, 30, 24, V_PI, V_FM, 14, 60, 80, 46, 0, 34, 3, 24, LT_PITCH, 62, 30, LS_SINE, 1, AP_UPDOWN, 5, 2, 70, 0}},
+    {"PAPER", {EN_FOLD, 20, 24, 52, 48, E_FM, E_AN, 0, 66, 24, 52, V_FM, V_AN, 0, 16, 3, 32, LT_PITCH, 50, 24, LS_SINE, 1, A_0}},
+    {"SLOW ORIGAMI", {EN_FOLD, 38, 36, 0, 60, E_FM, E_AN, 52, 70, 84, 68, V_FM, V_AN, 0, 12, 3, 48, LT_FOLD, 40, 62, LS_SINE, 1, A_0}},
+    {"CREASES", {EN_FOLD, 30, 60, 66, 34, E_FM, E_AN, 0, 54, 12, 44, V_FM, V_AN, 14, 30, 2, 26, LT_FOLD, 60, 44, LS_WALK, 1, AP_UPDOWN, 5, 2, 50, 0}},
+    {"GLASS KEYS", {EN_FM, E_FO, 1, 34, 46, 44, E_AN, V_FO, 0, 74, 0, 56, V_AN, 0, 16, 3, 34, LT_VOLUME, 50, 34, LS_SINE, 1, A_0}},
+    {"TIN BELLS", {EN_FM, E_FO, 5, 46, 62, 30, E_AN, V_FO, 0, 76, 0, 66, V_AN, 0, 26, 3, 46, LT_PITCH, 46, 22, LS_SINE, 1, AP_RANDOM, 3, 2, 80, 0}},
+    {"WORN TAPE", {EN_FM, E_FO, 3, 28, 80, 0, E_AN, V_FO, 34, 70, 80, 64, V_AN, 30, 14, 4, 50, LT_PITCH, 38, 40, LS_WALK, 1, A_0}},
+    {"SOFT FLOOR", {EN_ANALOG, E_FO, E_FM, WV_SAW_SUB, 38, 16, 16, V_FO, V_FM, 46, 70, 80, 66, 0, 10, 3, 50, LT_TONE, 44, 50, LS_SINE, 1, A_0}},
+    {"SMALL ROOM BASS", {EN_ANALOG, E_FO, E_FM, WV_SQR_SUB, 26, 44, 50, V_FO, V_FM, 0, 50, 30, 36, 10, 0, 2, 8, LT_TONE, 50, 20, LS_RANDOM, 1, AP_PLAYED, 5, 1, 50, 0}},
+    {"CROOKED LEAD", {EN_ANALOG, E_FO, E_FM, WV_SQUARE, 56, 30, 24, V_FO, V_FM, 14, 60, 80, 46, 0, 34, 3, 24, LT_PITCH, 62, 30, LS_SINE, 1, AP_UPDOWN, 5, 2, 70, 0}},
 };
 
 /* ---------------------------------------------------------------------------------------------- the SEQ
@@ -307,7 +306,8 @@ static int seq_ok(const seq_t *q)
 /* ---------------------------------------------------------------------------------------------- SAVE, the presets
  * Blob 0: the eight slots. Blob 1: how it starts: the sound, the SEQ, the notes' settings as they were at the last SAVE. */
 #define SCD_MAGIC 0x31444353u                 /* "SCD1": the slots */
-#define START_MAGIC 0x32444353u               /* "SCD2": how it starts (0.0.1 had "SCD1": WAVE and TARGET were numbered otherwise) */
+#define START_MAGIC 0x33444353u               /* "SCD3": how it starts */
+#define START_002 0x32444353u                 /* (0.0.2, and "SCD1" 0.0.1: with a PIANO where FOLD is now) */
 static struct { uint32_t magic; patch_t pat; seq_t seq; map_t map; uint8_t preset, dirty, slot, to; } start;
 _Static_assert(sizeof slots <= SECTOR_MAX && sizeof start <= SECTOR_MAX, "a blob is one sector");
 static uint8_t preset, preset_dirty;
@@ -331,12 +331,16 @@ static void store_load(void)
     for (uint32_t i = 0; i < SLOTS; i++) if (slots.used[i] != 1u || !map_ok(&slots.m[i])) slots.used[i] = 0;
     preset_load(0);
     map_first();
-    if (blob_load(1, &start, sizeof start) < 0 || (start.magic != START_MAGIC && start.magic != SCD_MAGIC)) return;
-    if (start.magic == SCD_MAGIC) {             /* (saved by 0.0.1) */
-        static const uint8_t was[5] = {WV_SAW, WV_SQUARE, WV_TRI, WV_SAW_SUB, WV_SQR_SUB};
-        uint8_t *w = &start.pat.v[PR_EDIT + 8];
-        *w = *w < 5u ? was[*w] : WV_SAW;
-        if (start.pat.v[PR_LFO_TGT] == 3u) start.pat.v[PR_LFO_TGT] = LT_VOLUME;   /* (PAN) */
+    if (blob_load(1, &start, sizeof start) < 0 || (start.magic != START_MAGIC && start.magic != START_002 && start.magic != SCD_MAGIC)) return;
+    if (start.magic != START_MAGIC) {           /* (saved by a test version: the notes, the SEQ and FM and ANALOG stay; a piano is gone) */
+        uint8_t *q = start.pat.v;
+        if (start.magic == SCD_MAGIC) {
+            static const uint8_t was[5] = {WV_SAW, WV_SQUARE, WV_TRI, WV_SAW_SUB, WV_SQR_SUB};
+            q[PR_EDIT + 8] = q[PR_EDIT + 8] < 5u ? was[q[PR_EDIT + 8]] : WV_SAW;
+            if (q[PR_LFO_TGT] == 3u) q[PR_LFO_TGT] = LT_VOLUME;
+        } else if (q[PR_LFO_TGT] >= 3u) q[PR_LFO_TGT]++;
+        for (uint32_t k = 0; k < 4u; k++) { q[PR_EDIT + k] = factory[0].v[PR_EDIT + k]; q[PR_ENV + k] = factory[0].v[PR_ENV + k]; }
+        if (q[PR_ENG] == EN_FOLD) start.preset = FACTORY;   /* (not taken: it starts with PAPER) */
     }
     if (patch_ok(&start.pat) && start.preset < FACTORY) { pat = start.pat; preset = start.preset; preset_dirty = start.dirty != 0; }
     if (seq_ok(&start.seq)) seq = start.seq;
@@ -597,13 +601,12 @@ static void fmt_param(char *b, uint8_t id)
     if (id >= PR_ENV && id < PR_CRUSH) { if ((id - PR_ENV) % 4u == 2u) fmt(b, v, "%"); else fmt_ms(b, time_ms[v]); return; }
     switch (id) {
     case PR_ENG: put_str(b, eng_names[v % NENG]); return;
-    case PR_EDIT: put_str(put_num(b, v, 0), v < 34u ? "% SOFT" : v > 66u ? "% HARD" : "%"); return;
-    case PR_EDIT + 1: fmt_ms(b, time_ms[40u + v * 58u / 100u]); return;
-    case PR_EDIT + 2: put_str(b, object_names[v % OBJECTS]); return;
     case PR_EDIT + 4: put_str(b, ratio_names[v % RATIOS]); return;
     case PR_EDIT + 6: fmt_ms(b, time_ms[20u + v * 78u / 100u]); return;
     case PR_EDIT + 8: put_str(b, v % WSTEP ? wave_between[v / WSTEP % (WAVES - 1)] : wave_names[v / WSTEP % WAVES]); return;
-    case PR_EDIT + 3: case PR_EDIT + 7: case PR_EDIT + 11: case PR_CRUSH: case PR_ECHO: case PR_HALL: if (!v) put_str(b, "OFF"); else fmt(b, v, "%"); return;
+    case PR_EDIT + 3: fmt_ms(b, time_ms[20u + v * 78u / 100u]); return;
+    case PR_EDIT + 1: if (!v) put_str(b, "EVEN"); else fmt(b, v, "%"); return;
+    case PR_EDIT + 2: case PR_EDIT + 7: case PR_EDIT + 11: case PR_CRUSH: case PR_ECHO: case PR_HALL: if (!v) put_str(b, "OFF"); else fmt(b, v, "%"); return;
     case PR_TIME: put_str(b, time_names[v % TIMES]); return;
     case PR_LFO_TGT: put_str(b, lfo_target_names[v % LFO_TARGETS]); return;
     case PR_LFO_SPEED: { uint32_t c = (lfo_mul() * 100u + 128u) >> 8; char *p = put_num(put_str(b, "X "), (int32_t)(c / 100u), 0); *p++ = '.'; *p++ = (char)('0' + c / 10u % 10u); *p++ = (char)('0' + c % 10u); *p = 0; return; }
@@ -617,7 +620,7 @@ static void fmt_param(char *b, uint8_t id)
 }
 static const char *param_label(uint8_t id)
 {
-    static const char *const ed[12] = {"HAMMER", "RING", "OBJECT", "PREPARE", "RATIO", "BRIGHT", "FALL", "BELL", "WAVE", "CUTOFF", "RESO", "SWEEP"};
+    static const char *const ed[12] = {"FOLD", "SHAPE", "SNAP", "FALL", "RATIO", "BRIGHT", "FALL", "BELL", "WAVE", "CUTOFF", "RESO", "SWEEP"};
     static const char *const en[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
     static const char *const tail[] = {"CRUSH", "ECHO", "TIME", "HALL", "TARGET", "SPEED", "DEPTH", "SHAPE", "LFO",
                                        "PATTERN", "RATE", "RANGE", "GATE", "ARP"};
@@ -804,28 +807,16 @@ static void draw_edit_pic(void)
     cv_begin(UI_WIDTH, PIC_H, C_BG);
     int32_t W = (int32_t)UI_WIDTH, mid = 32, prev = mid;
     const uint8_t *k = &pat.v[PR_EDIT + 4u * ENG];
-    uint16_t c = C_INK, dim = C_RULE;
-    if (ENG == EN_PIANO) {                      /* two strings, the hammer, and what is on them */
-        int32_t a = 3 + k[1] * 13 / 100;
-        for (int32_t x = 0; x < W; x++) {
-            int32_t y = sinq((uint32_t)x * 20452225u) * a >> 15;
-            cv_pset(x, 24 + y, dim); cv_pset(x, 24 - y, dim); cv_pset(x, 36 + y, dim); cv_pset(x, 36 - y, dim);
-        }
-        cv_rect(0, 24, W, 1, c);
-        cv_rect(0, 36, W, 1, c);
-        int32_t r = 9 - k[0] * 5 / 100;         /* (a hard hammer is small) */
-        cv_rect(27, 46, 2, 18, C_OFF);
-        cv_disc(28, 46, r, C_AMBER);
-        static const uint8_t mixed[4] = {OB_FELT, OB_SCREW, OB_RUBBER, OB_COIN};
-        uint32_t many = k[2] == OB_MIXED ? 4u : 1u;
-        for (uint32_t i = 0; i < many && k[2] != OB_NONE && k[3]; i++) {
-            uint32_t ob = many > 1u ? mixed[i] : k[2];
-            int32_t x = many > 1u ? 68 + (int32_t)i * 36 : 122, s = 3 + k[3] * 5 / 100;
-            uint16_t oc = blend(C_BG, C_CORAL, 90 + k[3] * 166 / 100);
-            if (ob == OB_FELT) for (int32_t j = -s - 2; j <= s + 2; j++) cv_rect(x + j * 2, 18 + ((j * 7) & 3), 1, 24, oc);
-            if (ob == OB_RUBBER) cv_rect(x - s, 20, 2 * s, 21, oc);
-            if (ob == OB_SCREW) { cv_rect(x - 1, 10, 3, 42, oc); cv_rect(x - s, 8, 2 * s + 1, 4, oc); for (int32_t j = 0; j < 7; j++) cv_rect(x - 3, 16 + j * 5, 7, 1, oc); }
-            if (ob == OB_COIN) { cv_disc(x, 30, s + 5, oc); cv_disc(x, 30, s + 2, C_BG); cv_disc(x, 30, s, oc); }
+    uint16_t c = C_INK;
+    if (ENG == EN_FOLD) {                       /* the folded wave, two rounds; in amber, as SNAP starts it */
+        for (uint32_t pass = 0; pass < 2u; pass++) {
+            int32_t f = k[0] * 327, a = 614 + ((mul15(f, f) + (f >> 1)) * 5 >> 4) + (pass ? 0 : k[2] * 123), b = k[1] * 20;
+            if (!pass && !k[2]) continue;
+            for (int32_t x = 0; x < W; x++) {
+                int32_t y = mid - (sinq((uint32_t)sinq((uint32_t)x * 40904450u) * (uint32_t)(a * 10 + a * 3 / 16) + (uint32_t)b * 333772u) * 26 >> 15);
+                if (x) cv_line(x - 1, prev, x, y, pass ? c : blend(C_BG, C_AMBER, 130));
+                prev = y;
+            }
         }
     } else if (ENG == EN_FM) {                  /* two rounds of the wave */
         int32_t br = k[1] * 5;
@@ -1140,8 +1131,8 @@ static uint8_t button_page(uint32_t button)
 }
 static const char *page_title(uint8_t page)
 {
-    static const char *const ed[NENG] = {"EDIT  PIANO", "EDIT  FM", "EDIT  ANALOG"};
-    static const char *const en[NENG] = {"ENV  PIANO", "ENV  FM", "ENV  ANALOG"};
+    static const char *const ed[NENG] = {"EDIT  FOLD", "EDIT  FM", "EDIT  ANALOG"};
+    static const char *const en[NENG] = {"ENV  FOLD", "ENV  FM", "ENV  ANALOG"};
     switch (page) {
     case P_FX: return "FX";
     case P_EDIT: return ed[ENG];
@@ -1162,7 +1153,8 @@ static void draw_footer(uint8_t page)
     case P_ENV: ui_footer("SELECT: WHICH ENGINE", C_OFF); break;
     case P_LFO: {                               /* (a target that this engine does not have) */
         uint8_t t = pat.v[PR_LFO_TGT];
-        if (t == LT_RATIO && ENG != EN_FM) ui_footer("RATIO: ONLY WITH FM", C_AMBER);
+        if (t == LT_FOLD && ENG != EN_FOLD) ui_footer("FOLD: ONLY WITH FOLD", C_AMBER);
+        else if (t == LT_RATIO && ENG != EN_FM) ui_footer("RATIO: ONLY WITH FM", C_AMBER);
         else if ((t == LT_CUTOFF || t == LT_WAVE) && ENG != EN_ANALOG) ui_footer(t == LT_WAVE ? "WAVE: ONLY WITH ANALOG" : "CUTOFF: ONLY WITH ANALOG", C_AMBER);
         else ui_footer("EACH NOTE'S RATE: ON HOME", C_OFF);
         break;

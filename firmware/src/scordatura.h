@@ -5,7 +5,7 @@
  *   THE NOTES  sixty of them, C1 .. B5: nkey[]. TUNE (cents), LFO (its rate), PAN, TONE. A voice reads its note's settings
  *              again and again while it sounds, so a knob, MORPH or a new scale is heard at once, in the ARP and the SEQ too
  *              (they know the keys, never the values). A note outside the sixty uses the nearest octave's.
- *   PIANO      a prepared piano: two strings (Karplus-Strong) and a hammer, with something on them: OBJECT, PREPARE
+ *   FOLD       a pure sine, folded back on itself: once and again as it gets louder than it may
  *   FM         two operators and a bell
  *   ANALOG     an oscillator (with a sub), a resonant low-pass, its own sweep
  *   (None of them detunes itself: what beats is your tuning.)
@@ -82,14 +82,12 @@ static uint32_t key_index(int32_t note)         /* a MIDI note -> its settings (
     return (uint32_t)i;
 }
 
-enum { EN_PIANO, EN_FM, EN_ANALOG, NENG };
-static const char *const eng_names[NENG] = {"PIANO", "FM", "ANALOG"};
-enum { LT_PITCH, LT_TONE, LT_VOLUME, LT_RATIO, LT_CUTOFF, LT_WAVE, LFO_TARGETS };   /* (RATIO: FM only; CUTOFF, WAVE: ANALOG only) */
-static const char *const lfo_target_names[LFO_TARGETS] = {"PITCH", "TONE", "VOLUME", "RATIO", "CUTOFF", "WAVE"};
+enum { EN_FOLD, EN_FM, EN_ANALOG, NENG };
+static const char *const eng_names[NENG] = {"FOLD", "FM", "ANALOG"};
+enum { LT_PITCH, LT_TONE, LT_VOLUME, LT_FOLD, LT_RATIO, LT_CUTOFF, LT_WAVE, LFO_TARGETS };   /* (FOLD: that engine only; RATIO: FM only; CUTOFF, WAVE: ANALOG only) */
+static const char *const lfo_target_names[LFO_TARGETS] = {"PITCH", "TONE", "VOLUME", "FOLD", "RATIO", "CUTOFF", "WAVE"};
 enum { LS_SINE, LS_TRIANGLE, LS_SQUARE, LS_RANDOM, LS_WALK, LFO_SHAPES };
 static const char *const lfo_shape_names[LFO_SHAPES] = {"SINE", "TRIANGLE", "SQUARE", "RANDOM", "WALK"};
-enum { OB_NONE, OB_FELT, OB_RUBBER, OB_SCREW, OB_COIN, OB_MIXED, OBJECTS };
-static const char *const object_names[OBJECTS] = {"NOTHING", "FELT", "RUBBER", "SCREW", "COIN", "MIXED"};
 enum { RATIOS = 10 };
 static const uint16_t ratio_q8[RATIOS] = {128, 256, 362, 512, 768, 896, 1024, 1280, 1792, 2816};
 static const char *const ratio_names[RATIOS] = {"0.5", "1", "1.41", "2", "3", "3.5", "4", "5", "7", "11"};
@@ -157,10 +155,8 @@ static void ev_send(uint8_t type, uint8_t note, int32_t step, uint8_t vel)   /* 
 }
 
 /* ============================================================================================== the voices */
-#define KS_LEN 1280u                            /* the longest string: 34 Hz */
-static int16_t ks_buf[NV][2][KS_LEN] POOL;
 typedef struct {
-    uint8_t on, eng, note, src, gate, held, stage, row, key, obj;
+    uint8_t on, eng, note, src, gate, held, stage, row, key;
     uint32_t age;
     int32_t left;                               /* frames until the ARP or the SEQ lets it go (0: a key's) */
     int16_t step;
@@ -170,10 +166,7 @@ typedef struct {
     int32_t gl, gr;                             /* where it stands, Q15 */
     uint32_t ph[4], inc[2], t;                  /* t: blocks since it started */
     uint32_t lph, lcy, lseed;                   /* its LFO: the phase, the cycles, its own chance */
-    int32_t f[4], sw;                           /* filters; the sweep of ANALOG and the fall of FM, Q15 */
-    uint32_t w, exc, exl;                       /* PIANO: where it writes; the hammer: frames left, of how many */
-    int32_t lp[2], ap[2][2], dc[2], lev, rat;
-    int32_t modal[3];                           /* SCREW: the levels of its three partials */
+    int32_t f[4], sw;                           /* filters; the sweep of ANALOG, the fall of FM and FOLD, Q15 */
     uint32_t rnd;
     int32_t quiet;                              /* blocks of silence */
 } voice_t;
@@ -221,16 +214,6 @@ static void note_start(uint8_t note, int32_t step, uint32_t vel, uint8_t src, in
     v->seq = ~tune_seq;
     v->vel = 14000 + (int32_t)vel * 147;
     v->sw = Q15;
-    if (v->eng == EN_PIANO) {
-        for (uint32_t s = 0; s < 2u; s++) for (uint32_t i = 0; i < KS_LEN; i++) ks_buf[pick][s][i] = 0;
-        uint32_t ob = ek[EN_PIANO][2];
-        if (ob == OB_MIXED) {                   /* every key has its own thing, always the same one */
-            uint32_t h = (step_key(step) + 7u) * 2654435761u;
-            ob = (h >> 27) % 5u;
-        }
-        v->obj = (uint8_t)ob;
-        v->modal[0] = 9000; v->modal[1] = 7000; v->modal[2] = 5200;
-    }
 }
 
 /* ---- the keys held, for the ARP too */
@@ -350,7 +333,7 @@ static void grid_block(uint32_t n)
 /* How loud each engine is, Q12, an octave apart from F1 up: measured (tests/sound_check.py) */
 static const int16_t level[NENG][7] = {
 /*LEV*/
-    {11851, 7486, 6873, 7927, 5803, 6379, 6379},
+    {9000, 8000, 3900, 2250, 1350, 1040, 1040},
     {9500, 7800, 4300, 2400, 1510, 1140, 1140},
     {7970, 5250, 3530, 2396, 1676, 1400, 1400},
 /*END*/
@@ -361,108 +344,34 @@ static int32_t level_at(uint32_t e, int32_t pitch)
     return level[e][i] + (level[e][i + 1] - level[e][i]) * (x - i * 3072) / 3072;
 }
 
-static void piano_block(voice_t *v, uint32_t vi, int32_t *out, uint32_t n, int32_t tone)
+/* FOLD: sin(a sin(p) + b). a, how far the sine is pushed over its own top (0.3 .. 14 radians: about 9 folds), from FOLD, TONE, the
+ * LFO and SNAP; b, SHAPE, pushes it to one side: even harmonics. Its loudness stays the same (gain: 2 / the height it has).
+ * Harmonics end near a + 2, so a is kept low enough for them to stay under 17 kHz. */
+static void fold_block(voice_t *v, int32_t *out, uint32_t n, int32_t tone, int32_t mv)
 {
-    uint32_t ob = v->obj;
-    int32_t prep = ek[EN_PIANO][3] * 327;
-    int32_t bright = clampi(6000 + ek[EN_PIANO][0] * 220 + tone, 0, Q15);
-    if (ob == OB_FELT) bright -= mul15(bright, (prep * 13) >> 4);
-    if (ob == OB_RUBBER) bright -= mul15(bright, prep >> 1);
-    int32_t b = 15800 - ((bright * 15300) >> 15);   /* the loop's low-pass: .48 (dark) .. .015 */
-    int32_t p0 = v->pitch;
-    while (p0 < 29 * 256) p0 += 3072;           /* (lower than its longest string: an octave up) */
-    uint32_t per0 = pitch_period(p0);
-    if (!v->t) {                                /* the hammer: a soft one stays on the string for longer */
-        uint32_t len = 150u - (uint32_t)((clampi(bright, 0, Q15) * 128) >> 15), most = (per0 >> 16) * 7u / 10u;
-        v->exl = len < most ? len : most > 5u ? most : 5u;
-        v->exc = v->exl;
+    uint32_t ic = v->inc[0];
+    v->sw = (int32_t)(((int64_t)v->sw * fall_q24[20u + ek[EN_FOLD][3] * 78u / 100u]) >> 24);   /* SNAP goes in FALL */
+    int32_t x = clampi(ek[EN_FOLD][0] * 327 + tone * 3 / 4 + mv, 0, Q15);
+    int32_t a = 614 + ((mul15(x, x) + (x >> 1)) * 5 >> 4) + ((mul15(mul15(v->sw, ek[EN_FOLD][2] * 327), clampi(Q15 + tone, 0, 2 * Q15) >> 1) * 3) >> 2);   /* radians, Q11 (TONE: SNAP too) */
+    int32_t most = (int32_t)(1650000000u / ((ic >> 11) + 1u)) - 4096;
+    a = clampi(a, 614, most > 1000 ? most : 1000);
+    int32_t b = ek[EN_FOLD][1] * 20;            /* up to one radian, Q11 */
+    /* the height: the sine between b - a and b + a */
+    int32_t hi = b + a >= 3217 ? Q15 : sinq((uint32_t)(b + a) * 333772u), lo = b - a <= -3217 ? -Q15 : sinq((uint32_t)(b - a) * 333772u);
+    int32_t g = (int32_t)(16384u * 4096u / ((uint32_t)(hi - lo) >> 2 | 1u));   /* Q12 */
+    int32_t dev = a * 10 + a * 3 / 16, bi = b * 4;   /* (x 20861 / 2048; b in 1/8192 radian) */
+    if (!v->t) { v->f[0] = dev; v->f[1] = g; v->f[2] = 0; v->f[3] = bi; }
+    int32_t d0 = v->f[0], g0 = v->f[1], b0 = v->f[3], dc = v->f[2];
+    int32_t dd = (dev - d0) / (int32_t)SUB, dg = (g - g0) / (int32_t)SUB;
+    b0 += (bi - b0) / 8;
+    uint32_t p = v->ph[0], bp = (uint32_t)b0 * 83443u;
+    for (uint32_t i = 0; i < n; i++) {
+        p += ic; d0 += dd; g0 += dg;
+        int32_t y = (sinq((uint32_t)sinq(p) * (uint32_t)d0 + bp) * (g0 >> 2)) >> 11;   /* Q14 */
+        dc += y - (dc >> 11);                   /* (what SHAPE leaves standing) */
+        out[i] += (y - (dc >> 11)) >> 1;
     }
-    /* what is left after one time round: 60 dB down in RING, shorter for the high strings */
-    uint32_t ms = time_ms[40u + ek[EN_PIANO][1] * 58u / 100u];
-    int32_t high = clampi(p0 - 48 * 256, 0, 48 * 256);
-    ms -= (uint32_t)(((uint64_t)ms * (uint32_t)high) >> 14);
-    if (ob == OB_FELT) ms -= (uint32_t)(((uint64_t)ms * (uint32_t)((prep * 15) >> 4)) >> 15);
-    if (ob == OB_RUBBER) ms -= (uint32_t)(((uint64_t)ms * (uint32_t)((prep * 31) >> 5)) >> 15);
-    if (ms < 40u) ms = 40u;
-    int32_t x = clampi((int32_t)((per0 >> 8) * 20u / ms), 0, 90000);   /* 6.908 x period / (ms x 44.1), Q15 */
-    int32_t den = 32768 + x + (int32_t)(((int64_t)x * x) >> 16), g = den > 0 ? (int32_t)(0x40000000u / (uint32_t)den) : 0;
-    uint8_t keep = hold_on && v->src == SRC_KEY && v->t > 60u;
-    if (keep) {                                 /* HOLD: just enough to keep it going (as an e-bow does) */
-        b = b / 2 + 1500;
-        g = 32768 + clampi((30000000 / level_at(EN_PIANO, v->base) - v->lev) / 5, -200, 1100);
-    }
-    uint32_t sh = 5;                            /* (what keeps the loop from drifting off its middle) */
-    while (sh < 15u && (1u << (sh - 5u)) < (per0 >> 16)) sh++;
-    uint32_t at = ob == OB_RUBBER ? 13u + (uint32_t)((prep * 34) >> 15) : 13u;
-    uint32_t pick = ((per0 >> 16) * at) / 100u;   /* the hammer strikes at an eighth of the string */
-    int32_t peak = 0, rat = v->rat, sum[SUB] = {0};
-    uint32_t w0 = v->w, ex0 = v->exc;
-    for (uint32_t s = 0; s < 2u; s++) {
-        uint32_t per = s && !keep ? pitch_period(p0 + 1) : per0;   /* (0.4 cents: two strings, not a chorus; kept by HOLD, none: they would cancel out for seconds) */
-        int16_t *q = ks_buf[vi][s];
-        int32_t d = (int32_t)per - (b << 1);    /* (the low-pass delays by b) */
-        uint32_t whole = (uint32_t)d >> 16;
-        int32_t fr = d & 65535;
-        if (fr < 32768) { fr += 65536; whole--; }   /* the all-pass: .5 .. 1.5 of a frame */
-        int32_t fq = fr >> 2, a = (16384 - fq) * 16384 / (16384 + fq);   /* Q14 */
-        uint32_t w = w0, ex = ex0;
-        int32_t lp = v->lp[s], x1 = v->ap[s][0], y1 = v->ap[s][1], dc = v->dc[s];
-        uint32_t hs = 0x80000000u / (v->exl ? v->exl : 1u);
-        for (uint32_t i = 0; i < n; i++) {
-            uint32_t r = w + KS_LEN - whole;
-            if (r >= KS_LEN) r -= KS_LEN;
-            int32_t in = q[r];
-            int32_t y = x1 + ((a * (in - y1)) >> 14);
-            x1 = in; y1 = y;
-            int32_t z = y + (((lp - y) * b) >> 15);
-            lp = y;
-            dc += z - (dc >> sh);
-            z = (int32_t)(((int64_t)(z - (dc >> sh)) * g + 16384) >> 15);
-            if (ex) {                           /* (half a sine, and the felt's noise in it) */
-                int32_t h = sinq((v->exl - ex) * hs);
-                ex--;
-                z += (h * (s ? 11 : 13)) >> 5;
-                z += (h * (((int32_t)rnd_next(&v->rnd) - 32768) >> 4)) >> 15;
-            }
-            z = clampi(z, -32000, 32000);
-            q[w] = (int16_t)z;
-            uint32_t k = w + KS_LEN - pick;
-            if (k >= KS_LEN) k -= KS_LEN;
-            sum[i] += (z - ((q[k] * 28000) >> 15)) >> 2;
-            int32_t m = z < 0 ? -z : z;
-            if (m > peak) peak = m;
-            if (++w == KS_LEN) w = 0;
-        }
-        v->lp[s] = lp; v->ap[s][0] = x1; v->ap[s][1] = y1; v->dc[s] = dc;
-        if (s) { v->w = w; v->exc = ex; }
-    }
-    if (peak > v->lev) v->lev = peak; else v->lev += (peak - v->lev) >> 6;
-    if (ob == OB_SCREW && prep) {               /* a screw between the strings: a small gong of its own */
-        static const int16_t up[3] = {4498, 7473, 9701};   /* x 2.76, 5.40, 8.93 (Q8 semitones) */
-        static const uint8_t fall[3] = {52, 44, 36};
-        for (uint32_t k = 0; k < 3u; k++) {
-            uint32_t in = pitch_inc(v->pitch + up[k]);
-            int32_t lv = mul15(v->modal[k], prep);
-            v->modal[k] = (int32_t)(((int64_t)v->modal[k] * fall_q24[fall[k] + 22u]) >> 24);
-            if (hold_on && v->src == SRC_KEY && v->modal[k] < 900) v->modal[k] = 900;
-            if (in > 1600000000u || lv < 4) continue;
-            uint32_t p = v->ph[k];
-            for (uint32_t i = 0; i < n; i++) { p += in; sum[i] += (sinq(p) * lv) >> 16; }
-            v->ph[k] = p;
-        }
-    }
-    if (ob == OB_COIN && prep) {                /* a coin on the strings: it rattles while they swing wide enough */
-        int32_t th = 500 + ((Q15 - prep) >> 4);
-        for (uint32_t i = 0; i < n; i++) {
-            int32_t m = sum[i] < 0 ? -sum[i] : sum[i], e = m > th ? m - th : 0;
-            rat += (e - rat) >> (e > rat ? 1 : 5);
-            int32_t nz = ((int32_t)rnd_next(&v->rnd) - 32768), hp = nz - v->f[0];
-            v->f[0] = nz;
-            sum[i] += (int32_t)(((int64_t)mul15(hp, rat) * prep) >> 15) - (sum[i] > th ? ((sum[i] - th) * (prep >> 3)) >> 13 : 0);
-        }
-        v->rat = rat;
-    }
-    for (uint32_t i = 0; i < n; i++) out[i] += sum[i];
+    v->ph[0] = p; v->f[0] = dev; v->f[1] = g; v->f[2] = dc; v->f[3] = b0;
 }
 
 /* RATIO moved by the LFO, `mv` in 1/4096 of a place in the list: it rests on each ratio and slides quickly to the next */
@@ -630,7 +539,7 @@ static void scordatura_block(int32_t *out, uint32_t frames)
 
             int32_t o[SUB] = {0};
             switch (e) {
-            case EN_PIANO: piano_block(v, i, o, n, tone); break;
+            case EN_FOLD: fold_block(v, o, n, tone, tgt == LT_FOLD ? lfo * 5 / 8 : 0); break;
             case EN_FM: fm_block(v, o, n, tone, tgt == LT_RATIO ? lfo * 5 / 8 : 0);   /* (five places each way) */ break;
             default: analog_block(v, o, n, tone, tgt == LT_CUTOFF ? mul15(lfo, 48 * 256) : 0, tgt == LT_WAVE ? lfo / 4 : 0);   /* (four octaves, two waves each way) */ break;
             }
@@ -655,7 +564,7 @@ static void scordatura_block(int32_t *out, uint32_t frames)
             v->gl = dl ? gl : gl1; v->gr = dr ? gr : gr1;
             v->lastl = sl; v->lastr = sr;
             if (!v->envq) { voice_drop(v); continue; }
-            v->quiet = v->stage && peak < 6 ? v->quiet + 1 : 0;   /* (a string that has rung out gives its voice back) */
+            v->quiet = v->stage && peak < 6 ? v->quiet + 1 : 0;   /* (a note that has died away gives its voice back) */
             if (v->quiet > 500) v->on = 0;
         }
 

@@ -63,7 +63,7 @@ SCREEN_NAME = "SCORDATURA"             # the update loader's screen (FM-1, ldr_s
 SCREEN_COLOUR = 0xFB49              # coral, #FF684E
 FM1_PRODUCT = "FM-1_657203"         # SCORDATURA keeps this identity across releases
 PRODUCT = FM1_PRODUCT
-VERSION = "0.0.2"                   # APP_VER (a release build: --release X.Y)
+VERSION = "0.0.3"                   # APP_VER (a release build: --release X.Y)
 # SCORDATURA's versions count up in the last place: 0.0.1, 0.0.2 ... The `build` branch keeps scordatura_VERSION.fwsc.
 
 

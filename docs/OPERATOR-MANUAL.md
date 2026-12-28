@@ -22,7 +22,7 @@ The **ARP** and the **SEQ** play your notes with these settings, and you can go 
 chooses which notes you play. It never tunes them back.
 
 ```
- a key ─► SCALE ─► the note ─► its TUNE, LFO, PAN, TONE ─► PIANO, FM or ANALOG ─► CRUSH ─► ECHO ─► HALL ─► out
+ a key ─► SCALE ─► the note ─► its TUNE, LFO, PAN, TONE ─► FOLD, FM or ANALOG ─► CRUSH ─► ECHO ─► HALL ─► out
  (ARP, SEQ)
 ```
 
@@ -57,7 +57,7 @@ chooses which notes you play. It never tunes them back.
 
 | Encoder | |
 | --- | --- |
-| **SELECT** | The engine: PIANO, FM or ANALOG |
+| **SELECT** | The engine: FOLD, FM or ANALOG |
 | **ALGORITHM** | The note the knobs turn, without playing it |
 | **PRESETS** | Nine sounds. They leave the notes' settings alone. |
 
@@ -136,18 +136,21 @@ Go to HOME to watch it. Both slots need something in them.
 **SELECT** picks the engine. None of the three is out of tune by itself, so what you hear beating is your own tuning. A note that is
 sounding keeps the engine it started with.
 
-### PIANO
+### FOLD
 
-<p align="center"><img src="screenshots/edit-piano.png" width="320" alt="EDIT PIANO: two strings with a hammer, a felt, a screw, a rubber and a coin on them; HAMMER 50%, RING 4.1 S, OBJECT MIXED, PREPARE 55%"></p>
+<p align="center"><img src="screenshots/edit-fold.png" width="320" alt="EDIT FOLD: a wave with folds in it, and in amber the same wave with more folds, as the note starts; FOLD 20%, SHAPE 24%, SNAP 52%, FALL"></p>
 
-A prepared piano: a piano with things between its strings.
+A pure sine wave, pushed until it folds back on itself, like paper. No folds: soft and round. Many: bright and rich. The white wave is
+the sound as it settles; the amber one is how SNAP starts it.
 
 | Knob | | |
 | --- | --- | --- |
-| 1 | **HAMMER** | Soft to hard |
-| 2 | **RING** | How long the strings ring |
-| 3 | **OBJECT** | **NOTHING**; **FELT**: short and dark; **RUBBER**: a dry knock; **SCREW**: a small gong inside the note; **COIN**: it rattles; **MIXED**: every key has its own, always the same one |
-| 4 | **PREPARE** | How much of it |
+| 1 | **FOLD** | How much it is folded |
+| 2 | **SHAPE** | **EVEN**, or pushed to one side: fuller |
+| 3 | **SNAP** | How many more folds each note starts with |
+| 4 | **FALL** | How fast those go |
+
+A pluck: some SNAP, a short FALL, and a low SUSTAIN on ENV. A pad: no SNAP, a slow ATTACK, and the LFO on FOLD.
 
 ### FM
 
@@ -173,7 +176,7 @@ A prepared piano: a piano with things between its strings.
 
 ## ENV
 
-<p align="center"><img src="screenshots/env.png" width="320" alt="ENV PIANO: ATTACK 5 MS, DECAY 3.8 S, SUSTAIN 100%, RELEASE 192 MS"></p>
+<p align="center"><img src="screenshots/env.png" width="320" alt="ENV FOLD: ATTACK 5 MS, DECAY 3.8 S, SUSTAIN 100%, RELEASE 192 MS"></p>
 
 ATTACK, DECAY, SUSTAIN and RELEASE, 5 ms to 20 seconds, one envelope for each engine. With HOLD on, a note never falls below about a
 third.
@@ -198,12 +201,12 @@ LFO is.
 
 | Knob | | |
 | --- | --- | --- |
-| 1 | **TARGET** | **PITCH**, **TONE**, **VOLUME**: for every engine. **RATIO**: FM only. **CUTOFF**, **WAVE**: ANALOG only. |
+| 1 | **TARGET** | **PITCH**, **TONE**, **VOLUME**: for every engine. **FOLD**: the FOLD engine only. **RATIO**: FM only. **CUTOFF**, **WAVE**: ANALOG only. |
 | 2 | **SPEED** | All the LFOs together, a quarter of their speed to four times |
 | 3 | **DEPTH** | How far |
 | 4 | **SHAPE** | SINE, TRIANGLE, SQUARE, RANDOM (steps) or WALK (it drifts) |
 
-**RATIO** walks through FM's list of ratios: it rests on each one and slides quickly to the next. The more **BRIGHT** (EDIT), the more
+**FOLD** opens and closes the folds, each note at its own speed. **RATIO** walks through FM's list of ratios: it rests on each one and slides quickly to the next. The more **BRIGHT** (EDIT), the more
 you hear of it. **CUTOFF** opens and closes the filter by up to four octaves. **WAVE** glides through the waves. If the engine you play does
 not have the target, the line at the bottom of the page says so.
 
@@ -261,11 +264,11 @@ to 6 or 4 by itself, until you switch the FM‑1 off and on.
 
 ## PRESETS
 
-| PIANO | FM | ANALOG |
+| FOLD | FM | ANALOG |
 | --- | --- | --- |
-| **PREPARED**: something on every key | **GLASS KEYS**: a soft electric piano | **SOFT FLOOR**: a slow pad |
-| **PARLOUR**: an old upright, nothing on it | **TIN BELLS**: metal | **SMALL ROOM BASS**: short and round |
-| **SCREWS**: small gongs that tremble | **WORN TAPE**: it swells and drifts | **CROOKED LEAD**: a square with vibrato |
+| **PAPER**: a soft pluck | **GLASS KEYS**: a soft electric piano | **SOFT FLOOR**: a slow pad |
+| **SLOW ORIGAMI**: a pad; every note folds and unfolds by itself | **TIN BELLS**: metal | **SMALL ROOM BASS**: short and round |
+| **CREASES**: short, sharp, for the ARP | **WORN TAPE**: it swells and drifts | **CROOKED LEAD**: a square with vibrato |
 
 A **\*** after the name: you have changed it.
 

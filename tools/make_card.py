@@ -10,7 +10,7 @@ from PIL import Image
 
 root = Path(__file__).resolve().parent.parent
 host = root / "build/host"
-shots = {"boot": 900, "home": 7000, "home2": 9000, "glo": 13000, "glo2": 14700, "edit-piano": 16500, "edit-fm": 18200, "edit-analog": 19900,
+shots = {"boot": 900, "home": 7000, "home2": 9000, "glo": 13000, "glo2": 14700, "edit-fold": 16500, "edit-fm": 18200, "edit-analog": 19900,
          "env": 21700, "fx": 23500, "lfo": 25300, "arp": 28000, "seq": 32950, "save": 35500}
 out = root / "docs/screenshots"
 out.mkdir(parents=True, exist_ok=True)

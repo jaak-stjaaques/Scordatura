@@ -7,15 +7,13 @@ complete source under the same licence too.
 ## SCORDATURA
 
 - The app (`firmware/src/dinghy.c`): the notes' settings, the slots, MORPH, the pages; the sound (`firmware/src/scordatura.h`): the
-  notes' LFOs, PIANO's preparations, FM, ANALOG, CRUSH, the stereo ECHO; `tools/gen_tables.py`, `tools/gen_boot_logo.py`,
+  notes' LFOs, FOLD, FM, ANALOG, CRUSH, the stereo ECHO; `tools/gen_tables.py`, `tools/gen_boot_logo.py`,
   `tools/make_card.py`, `tests/sound_check.py`, `tests/map_test.c`, the docs and the screens: jaak-stjaaques, written with Claude
   (Anthropic).
 - From the same author's **HOCKET** (and through it **BROWNOUT**, **ALEA**, **CEPHEID**, **ROSIN**, **SKIRL**, **LARSEN**, **SINEFX**,
-  **SWELL**, **LOOPHEADS**, **BUOY**): the voices' frame, the string and the filter, the scales (`scale.h`), HOLD, the ARP, the SEQ, the
+  **SWELL**, **LOOPHEADS**, **BUOY**): the voices' frame, the filter, the scales (`scale.h`), HOLD, the ARP, the SEQ, the
   limiter, the HALL (`hall.h`, `fx12.h`), the IBM Plex Mono screen font (`ui_font.h`, `tools/gen_ui_font.py`), the text drawing over a
   colour in `gfx.c`, the page layout and the main loop's way of drawing only what changed.
-- PIANO's strings are the plucked string of Kevin Karplus and Alex Strong (1983), with the tuning all-pass of David Jaffe and Julius
-  Smith; the code is the author's own.
 - The boot screen is [twelve bars that do not quite stand on one line](assets/scordatura-boot.png) (`assets/logo.png`), drawn by
   `tools/gen_boot_logo.py`; it replaces Dinghy's logo.
 

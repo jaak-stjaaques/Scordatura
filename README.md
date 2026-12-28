@@ -21,8 +21,8 @@ on purpose.)
 - The **ARP** and the **SEQ** play the notes with their settings, and follow the knobs while they run.
 - **Hold HOME**: chance. **Hold OCT+**: copy this octave to the others. **HOME and OCT−**: undo.
 - **8 SLOTS** for your tunings, and **MORPH** to slide from one to another, by hand or in up to a minute.
-- Three engines that do not detune themselves: **PIANO** (a prepared piano: felt, rubber, screws, coins), **FM**, **ANALOG** (its waves
-  melt into each other). The notes' LFOs move PITCH, TONE, VOLUME, FM's RATIO, or ANALOG's CUTOFF and WAVE.
+- Three engines that do not detune themselves: **FOLD** (a sine folded back on itself), **FM**, **ANALOG** (its waves
+  melt into each other). The notes' LFOs move PITCH, TONE, VOLUME, FOLD, FM's RATIO, or ANALOG's CUTOFF and WAVE.
 - **SEL**: HOLD. **CRUSH**, a stereo **ECHO**, **HALL**, 55 scales, MIDI.
 
 **[The operator manual](docs/OPERATOR-MANUAL.md)** has every page, with pictures.
@@ -48,7 +48,7 @@ On your own computer: `sh tests/run_host.sh` runs the firmware without an FM‑1
 
 SCORDATURA is written on [Dinghy](https://github.com/zvenson/dinghy) by zvenson (its platform, MIDI, mirror and backup kit),
 which carries the [Felucca](https://github.com/hugelton/Felucca) and [SLOOP](https://github.com/isod89/sloop-fm1) platform
-work, as [HOCKET](https://github.com/jaak-stjaaques/Hocket) has it. The voices' frame, the string, HOLD, the ARP, the SEQ, the scales,
+work, as [HOCKET](https://github.com/jaak-stjaaques/Hocket) has it. The voices' frame, HOLD, the ARP, the SEQ, the scales,
 the hall, the limiter and the look of the pages come from HOCKET and the firmwares before it. The screen font is
 [IBM Plex Mono](https://github.com/IBM/plex).
 

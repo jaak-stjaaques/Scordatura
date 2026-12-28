@@ -68,7 +68,7 @@ def check(ok, what):
         fails.append(what)
 
 
-NAMES = ["PIANO", "FM", "ANALOG"]
+NAMES = ["FOLD", "FM", "ANALOG"]
 DRY = [f"100 btn {FX}", f"110 enc {K1} -50", f"120 enc {K2} -50", f"130 enc {K4} -50", f"140 btn {LFO}", f"145 enc {K3} -50"]
 CHROMATIC = [f"50 btn {GLO}", f"60 enc {K2} -2"]
 # HOME's second page, OCT- held: every note back to 0. Then a page that leaves HOME alone (FX)
@@ -118,7 +118,7 @@ def pitch_and_loudness(write=False):
     print("PITCH, LOUDNESS")
     level = {}
     for e, name in enumerate(NAMES):
-        a, plan = along(e, [f"160 btn {EDIT}", f"165 enc {K4} -50"])   # (nothing on the strings, no bell, no sweep)
+        a, plan = along(e, [f"160 btn {EDIT}", f"164 enc {K3 if e == 0 else K4} -50", f"166 btn {ENV}", f"167 enc {K3} 50"])   # (no snap, no bell, no sweep; SUSTAIN up)
         worst = max((abs(cents(freq(seg(a, t + 0.15, t + 0.95), 440 * 2 ** ((n - 69) / 12)), n)), n) for t, n in plan)
         check(worst[0] < 4, f"{name} in tune, F1 .. G6: the worst {worst[0]:.1f} cents off (MIDI {worst[1]})")
         level[e] = {n: loud(seg(a, t, t + 0.95)) for t, n in plan}
@@ -166,7 +166,7 @@ def own():
     for e, name in enumerate(NAMES):
         c = []
         for d in (-25, 0, 25):
-            a = run("tone", [*base, *engine(e), f"{START + 250} enc {K4} {d}", "3000 keys 0x80", "3800 keys 0"], 4200)
+            a = run("tone", [*base, *engine(e), *([f"{START + 210} btn {EDIT}", f"{START + 220} enc {K1} 12", f"{START + 230} btn {HOME}"] if e == 0 else []), f"{START + 250} enc {K4} {d}", "3000 keys 0x80", "3800 keys 0"], 4200)
             x = seg(a, 3.05, 3.7)
             p = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
             f = np.fft.rfftfreq(len(x), 1 / FS)
@@ -196,7 +196,7 @@ def targets():
         p = np.abs(np.fft.rfft(fr)) ** 2 + 1e-9
         p /= p.sum(1, keepdims=True)
         return float(np.abs(p - p.mean(0)).sum(1).mean()), np.abs(np.diff(x)).max() / np.abs(x).max()
-    for name, e, target in (("RATIO", 1, 3), ("CUTOFF", 2, 4), ("WAVE", 2, 5)):
+    for name, e, target in (("FOLD", 0, 3), ("RATIO", 1, 4), ("CUTOFF", 2, 5), ("WAVE", 2, 6)):
         (off, _), (on, step) = moves(e, target, -50), moves(e, target, 40)
         check(on > 3 * off + 0.1, f"{name} on {NAMES[e]}: the sound moves ({off:.2f} without, {on:.2f} with)")
         other, _ = moves(0 if e == 1 else 1, target, 40)
@@ -285,7 +285,7 @@ def worst():
     print("WORST")
     top = 0
     for e in range(3):
-        lines = [f"100 btn {FX}", f"110 enc {K1} 25", f"120 enc {K2} 50", f"140 enc {K4} 50", *engine(e), f"160 btn {EDIT}", f"170 enc {K3} 50" if e else f"170 enc {K1} 25",
+        lines = [f"100 btn {FX}", f"110 enc {K1} 25", f"120 enc {K2} 50", f"140 enc {K4} 50", *engine(e), f"160 btn {EDIT}", f"170 enc {K3} 50", f"175 enc {K1} 50" if e == 0 else "176 enc 1 0",
                  f"180 enc {K4} 50", f"190 enc {K2} 50", f"300 btn {SEL}"]
         for i in range(8):
             lines += [f"{1000 + 100 * i} keys {1 << (3 * i)}", f"{1050 + 100 * i} keys 0"]
