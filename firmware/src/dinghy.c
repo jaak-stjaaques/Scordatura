@@ -245,7 +245,7 @@ static pdef_t pdef(uint32_t id)
     if (id == PR_ENG) return (pdef_t){0, NENG - 1, 1};
     if (id == PR_EDIT + 2) return (pdef_t){0, OBJECTS - 1, 1};
     if (id == PR_EDIT + 4) return (pdef_t){0, RATIOS - 1, 1};
-    if (id == PR_EDIT + 8) return (pdef_t){0, WAVES - 1, 1};
+    if (id == PR_EDIT + 8) return (pdef_t){0, WV_TOP, 1};
     if (id >= PR_CRUSH) return tail[id - PR_CRUSH];
     return (pdef_t){0, 100, 2};
 }
@@ -266,7 +266,7 @@ static patch_t pat;
 static const struct { const char *name; uint8_t v[NPARAM]; } factory[FACTORY] = {
     {"PREPARED", {EN_PIANO, 50, 72, OB_MIXED, 55, E_FM, E_AN, V_PI, V_FM, V_AN, 0, 0, 3, 30, LT_PITCH, 50, 26, LS_SINE, 1, A_0}},
     {"PARLOUR", {EN_PIANO, 34, 84, OB_NONE, 0, E_FM, E_AN, 0, 80, 100, 52, V_FM, V_AN, 0, 12, 3, 40, LT_PITCH, 40, 20, LS_WALK, 1, A_0}},
-    {"SCREWS", {EN_PIANO, 74, 60, OB_SCREW, 80, E_FM, E_AN, V_PI, V_FM, V_AN, 14, 30, 2, 26, LT_PAN, 50, 40, LS_SINE, 1, AP_UPDOWN, 5, 2, 50, 0}},
+    {"SCREWS", {EN_PIANO, 74, 60, OB_SCREW, 80, E_FM, E_AN, V_PI, V_FM, V_AN, 14, 30, 2, 26, LT_VOLUME, 50, 40, LS_SINE, 1, AP_UPDOWN, 5, 2, 50, 0}},
     {"GLASS KEYS", {EN_FM, E_PI, 1, 34, 46, 44, E_AN, V_PI, 0, 74, 0, 56, V_AN, 0, 16, 3, 34, LT_VOLUME, 50, 34, LS_SINE, 1, A_0}},
     {"TIN BELLS", {EN_FM, E_PI, 5, 46, 62, 30, E_AN, V_PI, 0, 76, 0, 66, V_AN, 0, 26, 3, 46, LT_PITCH, 46, 22, LS_SINE, 1, AP_RANDOM, 3, 2, 80, 0}},
     {"WORN TAPE", {EN_FM, E_PI, 3, 28, 80, 0, E_AN, V_PI, 34, 70, 80, 64, V_AN, 30, 14, 4, 50, LT_PITCH, 38, 40, LS_WALK, 1, A_0}},
@@ -306,7 +306,8 @@ static int seq_ok(const seq_t *q)
 
 /* ---------------------------------------------------------------------------------------------- SAVE, the presets
  * Blob 0: the eight slots. Blob 1: how it starts: the sound, the SEQ, the notes' settings as they were at the last SAVE. */
-#define SCD_MAGIC 0x31444353u                 /* "SCD1" */
+#define SCD_MAGIC 0x31444353u                 /* "SCD1": the slots */
+#define START_MAGIC 0x32444353u               /* "SCD2": how it starts (0.0.1 had "SCD1": WAVE and TARGET were numbered otherwise) */
 static struct { uint32_t magic; patch_t pat; seq_t seq; map_t map; uint8_t preset, dirty, slot, to; } start;
 _Static_assert(sizeof slots <= SECTOR_MAX && sizeof start <= SECTOR_MAX, "a blob is one sector");
 static uint8_t preset, preset_dirty;
@@ -330,7 +331,13 @@ static void store_load(void)
     for (uint32_t i = 0; i < SLOTS; i++) if (slots.used[i] != 1u || !map_ok(&slots.m[i])) slots.used[i] = 0;
     preset_load(0);
     map_first();
-    if (blob_load(1, &start, sizeof start) < 0 || start.magic != SCD_MAGIC) return;
+    if (blob_load(1, &start, sizeof start) < 0 || (start.magic != START_MAGIC && start.magic != SCD_MAGIC)) return;
+    if (start.magic == SCD_MAGIC) {             /* (saved by 0.0.1) */
+        static const uint8_t was[5] = {WV_SAW, WV_SQUARE, WV_TRI, WV_SAW_SUB, WV_SQR_SUB};
+        uint8_t *w = &start.pat.v[PR_EDIT + 8];
+        *w = *w < 5u ? was[*w] : WV_SAW;
+        if (start.pat.v[PR_LFO_TGT] == 3u) start.pat.v[PR_LFO_TGT] = LT_VOLUME;   /* (PAN) */
+    }
     if (patch_ok(&start.pat) && start.preset < FACTORY) { pat = start.pat; preset = start.preset; preset_dirty = start.dirty != 0; }
     if (seq_ok(&start.seq)) seq = start.seq;
     if (map_ok(&start.map)) map = start.map;
@@ -340,7 +347,7 @@ static int store_save(void)                     /* the notes' settings into SLOT
 {
     slots.m[slot_now] = map;
     slots.used[slot_now] = 1;
-    start.magic = SCD_MAGIC;
+    start.magic = START_MAGIC;
     start.pat = pat; start.seq = seq; start.map = map;
     start.preset = preset; start.dirty = preset_dirty; start.slot = slot_now; start.to = mo_to;
     morph_rest();
@@ -595,7 +602,7 @@ static void fmt_param(char *b, uint8_t id)
     case PR_EDIT + 2: put_str(b, object_names[v % OBJECTS]); return;
     case PR_EDIT + 4: put_str(b, ratio_names[v % RATIOS]); return;
     case PR_EDIT + 6: fmt_ms(b, time_ms[20u + v * 78u / 100u]); return;
-    case PR_EDIT + 8: put_str(b, wave_names[v % WAVES]); return;
+    case PR_EDIT + 8: put_str(b, v % WSTEP ? wave_between[v / WSTEP % (WAVES - 1)] : wave_names[v / WSTEP % WAVES]); return;
     case PR_EDIT + 3: case PR_EDIT + 7: case PR_EDIT + 11: case PR_CRUSH: case PR_ECHO: case PR_HALL: if (!v) put_str(b, "OFF"); else fmt(b, v, "%"); return;
     case PR_TIME: put_str(b, time_names[v % TIMES]); return;
     case PR_LFO_TGT: put_str(b, lfo_target_names[v % LFO_TARGETS]); return;
@@ -831,10 +838,11 @@ static void draw_edit_pic(void)
             prev = y;
         }
     } else {                                    /* the wave on the left, the filter on the right */
+        int32_t m[4];
+        wave_at(WPOS(k[0]), m);
         for (int32_t x = 0; x < 88; x++) {
-            int32_t p = x * 256 / 44, v = p & 255, u = (p >> 1) & 255, w = k[0] % WAVES;
-            int32_t y = w == WV_TRI ? (v < 128 ? v : 255 - v) * 2 - 128 : w == WV_SQUARE || w == WV_SQR_SUB ? (v < 128 ? 120 : -120) : 127 - v;
-            if (w >= WV_SAW_SUB) y = (y * 5 + (u < 128 ? 120 : -120) * 3) / 8;
+            int32_t p = x * 256 / 44, v = p & 255, u = (p >> 1) & 255, q = (v + 64) & 255;
+            int32_t y = ((((q < 128 ? q : 255 - q) * 2 - 128) * m[0] >> 13) / 3 + ((127 - v) * m[1] >> 15) + ((v < 128 ? 240 : -240) * m[2] >> 15) + ((u < 128 ? 240 : -240) * m[3] >> 15));
             y = mid - y * 22 / 128;
             if (x) cv_line(x - 1, prev, x, y, c);
             prev = y;
@@ -1152,7 +1160,13 @@ static void draw_footer(uint8_t page)
     case P_FX: ui_footer("ON EVERYTHING TOGETHER", C_OFF); break;
     case P_EDIT: ui_footer("SELECT: WHICH  HOLD EDIT: DICE", C_OFF); break;
     case P_ENV: ui_footer("SELECT: WHICH ENGINE", C_OFF); break;
-    case P_LFO: ui_footer("EACH NOTE'S RATE: ON HOME", C_OFF); break;
+    case P_LFO: {                               /* (a target that this engine does not have) */
+        uint8_t t = pat.v[PR_LFO_TGT];
+        if (t == LT_RATIO && ENG != EN_FM) ui_footer("RATIO: ONLY WITH FM", C_AMBER);
+        else if ((t == LT_CUTOFF || t == LT_WAVE) && ENG != EN_ANALOG) ui_footer(t == LT_WAVE ? "WAVE: ONLY WITH ANALOG" : "CUTOFF: ONLY WITH ANALOG", C_AMBER);
+        else ui_footer("EACH NOTE'S RATE: ON HOME", C_OFF);
+        break;
+    }
     case P_ARP: ui_footer("ARP: ON / OFF", C_OFF); break;
     case P_SEQ: ui_footer(rec_on ? "REC: DONE   SEL: A REST" : seq.n ? "PLAY: PLAY IT   REC: AGAIN" : "REC: RECORD STEPS", rec_on ? C_AMBER : C_OFF); break;
     case P_SAVE: ui_footer("SAVE: KEEP IT   HELD: LOAD", C_OFF); break;
@@ -1500,7 +1514,7 @@ static void app_main(void)
             drawn_state = ps;
             drawn_rows = rs;
         }
-        uint32_t fs = (uint32_t)(uintptr_t)message ^ message_at * 31u ^ (uint32_t)page << 3 ^ (uint32_t)glo_page2 << 13 ^ (uint32_t)hold_on << 14 ^ (uint32_t)rec_on << 15 ^ (uint32_t)(seq.n != 0) << 16;
+        uint32_t fs = (uint32_t)(uintptr_t)message ^ message_at * 31u ^ (uint32_t)page << 3 ^ (uint32_t)glo_page2 << 13 ^ (uint32_t)hold_on << 14 ^ (uint32_t)rec_on << 15 ^ (uint32_t)(seq.n != 0) << 16 ^ (uint32_t)pat.v[PR_LFO_TGT] << 18 ^ (uint32_t)ENG << 22;
         if (fs != drawn_footer) {
             if (message) ui_footer(message, C_INK); else draw_footer(page);
             drawn_footer = fs;

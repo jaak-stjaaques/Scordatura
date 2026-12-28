@@ -166,7 +166,7 @@ A prepared piano: a piano with things between its strings.
 
 | Knob | | |
 | --- | --- | --- |
-| 1 | **WAVE** | SAW, SQUARE, TRIANGLE, SAW + SUB, SQUARE + SUB (an octave lower) |
+| 1 | **WAVE** | TRIANGLE, SAW, SQUARE, SQUARE + SUB, SAW + SUB (the SUB is an octave lower), and everything between them: each one melts into the next |
 | 2 | **CUTOFF** | The filter |
 | 3 | **RESO** | Its peak |
 | 4 | **SWEEP** | How far it opens at the start of a note. It closes in the DECAY of the envelope. |
@@ -198,10 +198,14 @@ LFO is.
 
 | Knob | | |
 | --- | --- | --- |
-| 1 | **TARGET** | PITCH, TONE, VOLUME or PAN |
+| 1 | **TARGET** | **PITCH**, **TONE**, **VOLUME**: for every engine. **RATIO**: FM only. **CUTOFF**, **WAVE**: ANALOG only. |
 | 2 | **SPEED** | All the LFOs together, a quarter of their speed to four times |
 | 3 | **DEPTH** | How far |
 | 4 | **SHAPE** | SINE, TRIANGLE, SQUARE, RANDOM (steps) or WALK (it drifts) |
+
+**RATIO** walks through FM's list of ratios: it rests on each one and slides quickly to the next. The more **BRIGHT** (EDIT), the more
+you hear of it. **CUTOFF** opens and closes the filter by up to four octaves. **WAVE** glides through the waves. If the engine you play does
+not have the target, the line at the bottom of the page says so.
 
 An LFO starts with its note, so two notes at the same rate still go their own ways. Press LFO again to switch them all on or off.
 
@@ -261,7 +265,7 @@ to 6 or 4 by itself, until you switch the FM‑1 off and on.
 | --- | --- | --- |
 | **PREPARED**: something on every key | **GLASS KEYS**: a soft electric piano | **SOFT FLOOR**: a slow pad |
 | **PARLOUR**: an old upright, nothing on it | **TIN BELLS**: metal | **SMALL ROOM BASS**: short and round |
-| **SCREWS**: small gongs, left and right | **WORN TAPE**: it swells and drifts | **CROOKED LEAD**: a square with vibrato |
+| **SCREWS**: small gongs that tremble | **WORN TAPE**: it swells and drifts | **CROOKED LEAD**: a square with vibrato |
 
 A **\*** after the name: you have changed it.
 

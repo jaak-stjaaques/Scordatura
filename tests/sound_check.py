@@ -7,7 +7,7 @@
   PITCH     every engine in tune when every note is at 0
   TUNE      a note tuned by hand is off by exactly that much, only in its own octave, and a scale does not bring it back
   LOUDNESS  the three engines even along the keyboard
-  PAN, TONE, LFO   a note's own
+  PAN, TONE, LFO   a note's own; RATIO, CUTOFF and WAVE moved by it; WAVE turned without a click
   SEQ       a turn of TUNE is heard while the SEQ plays
   HOLD      every engine goes on for 15 s after the key; SEL again: it ends
   EFFECTS, ARP, PRESETS, WORST (eight voices, everything up: under the ceiling)
@@ -184,6 +184,37 @@ def own():
         check(abs(got / hz - 1) < 0.04, f"LFO at {hz:.2f} Hz: {got:.2f} Hz")
 
 
+def targets():
+    print("LFO TARGETS, WAVE")
+    base = [*CHROMATIC, *DRY, *FLAT, f"{START} btn {HOME}", f"{START + 100} keys 0x80", f"{START + 200} keys 0"]
+    slow = [f"{START + 250} enc {K2} 38"]       # 3.3 Hz
+    def moves(e, target, depth):
+        a = run("target", [*base, *engine(e), *slow, *([f"{START + 260} btn {EDIT}", f"{START + 270} enc {K2} 20"] if e == 1 else []), f"{START + 300} btn {LFO}", f"{START + 310} enc {K1} -9", f"{START + 320} enc {K1} {target}", f"{START + 330} enc {K3} {depth}",
+                           f"{START + 340} btn {ENV}", f"{START + 350} enc {K3} 50", "3000 keys 0x80", "6000 keys 0"], 6500)
+        x = seg(a, 3.5, 5.8)
+        fr = x[:len(x) // 2048 * 2048].reshape(-1, 2048) * np.hanning(2048)
+        p = np.abs(np.fft.rfft(fr)) ** 2 + 1e-9
+        p /= p.sum(1, keepdims=True)
+        return float(np.abs(p - p.mean(0)).sum(1).mean()), np.abs(np.diff(x)).max() / np.abs(x).max()
+    for name, e, target in (("RATIO", 1, 3), ("CUTOFF", 2, 4), ("WAVE", 2, 5)):
+        (off, _), (on, step) = moves(e, target, -50), moves(e, target, 40)
+        check(on > 3 * off + 0.1, f"{name} on {NAMES[e]}: the sound moves ({off:.2f} without, {on:.2f} with)")
+        other, _ = moves(0 if e == 1 else 1, target, 40)
+        still, _ = moves(0 if e == 1 else 1, target, -50)
+        check(abs(other - still) < 0.02, "  and another engine does not hear it")
+    # a turn of WAVE from one end to the other: no jump bigger than the waves' own (dark: the filter closed a little)
+    lines = [*base, *engine(2), f"{START + 300} btn {ENV}", f"{START + 310} enc {K3} 50", f"{START + 320} btn {EDIT}", f"{START + 330} enc {K1} -60", f"{START + 340} enc {K4} -50",
+             f"{START + 350} enc {K2} -8", "3000 keys 0x80"]
+    lines += [f"{3500 + 60 * i} enc {K1} 1" for i in range(40)] + ["7500 keys 0"]
+    x = seg(run("wave", lines, 8000), 3.2, 7)
+    lv = [db(x[int(t * FS):int((t + 0.2) * FS)]) for t in np.arange(0, 3.5, 0.2)]
+    d2 = np.abs(np.diff(x, 3))
+    still = max(d2[:int(0.25 * FS)].max(), d2[-int(0.8 * FS):].max())
+    check(max(lv) - min(lv) < 9, f"WAVE from end to end: the level within {max(lv) - min(lv):.1f} dB")
+    mid = d2[int(0.3 * FS):-int(0.8 * FS)].max()
+    check(mid < 4 * still, f"  and no clicks on the way ({mid / still:.1f} x the waves' own edges)")
+
+
 def lfo_hz(code):
     return 0.05 * 240 ** ((code - 1) / 99)
 
@@ -272,6 +303,7 @@ if "--level" in sys.argv:
     sys.exit(bool(fails))
 tune()
 own()
+targets()
 live()
 hold()
 effects()

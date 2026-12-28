@@ -84,8 +84,8 @@ static uint32_t key_index(int32_t note)         /* a MIDI note -> its settings (
 
 enum { EN_PIANO, EN_FM, EN_ANALOG, NENG };
 static const char *const eng_names[NENG] = {"PIANO", "FM", "ANALOG"};
-enum { LT_PITCH, LT_TONE, LT_VOLUME, LT_PAN, LFO_TARGETS };
-static const char *const lfo_target_names[LFO_TARGETS] = {"PITCH", "TONE", "VOLUME", "PAN"};
+enum { LT_PITCH, LT_TONE, LT_VOLUME, LT_RATIO, LT_CUTOFF, LT_WAVE, LFO_TARGETS };   /* (RATIO: FM only; CUTOFF, WAVE: ANALOG only) */
+static const char *const lfo_target_names[LFO_TARGETS] = {"PITCH", "TONE", "VOLUME", "RATIO", "CUTOFF", "WAVE"};
 enum { LS_SINE, LS_TRIANGLE, LS_SQUARE, LS_RANDOM, LS_WALK, LFO_SHAPES };
 static const char *const lfo_shape_names[LFO_SHAPES] = {"SINE", "TRIANGLE", "SQUARE", "RANDOM", "WALK"};
 enum { OB_NONE, OB_FELT, OB_RUBBER, OB_SCREW, OB_COIN, OB_MIXED, OBJECTS };
@@ -93,9 +93,21 @@ static const char *const object_names[OBJECTS] = {"NOTHING", "FELT", "RUBBER", "
 enum { RATIOS = 10 };
 static const uint16_t ratio_q8[RATIOS] = {128, 256, 362, 512, 768, 896, 1024, 1280, 1792, 2816};
 static const char *const ratio_names[RATIOS] = {"0.5", "1", "1.41", "2", "3", "3.5", "4", "5", "7", "11"};
-enum { WV_SAW, WV_SQUARE, WV_TRI, WV_SAW_SUB, WV_SQR_SUB, WAVES };
-static const char *const wave_names[WAVES] = {"SAW", "SQUARE", "TRIANGLE", "SAW + SUB", "SQUARE + SUB"};
-
+/* WAVE is one smooth road through five waves, WSTEP turns of the knob from each to the next */
+#define WSTEP 10
+enum { WAVES = 5, WV_TRI = 0, WV_SAW = WSTEP, WV_SQUARE = 2 * WSTEP, WV_SQR_SUB = 3 * WSTEP, WV_SAW_SUB = 4 * WSTEP, WV_TOP = WV_SAW_SUB };
+static const char *const wave_names[WAVES] = {"TRIANGLE", "SAW", "SQUARE", "SQUARE + SUB", "SAW + SUB"};
+static const char *const wave_between[WAVES - 1] = {"TRI > SAW", "SAW > SQUARE", "SQUARE > SUB", "SQR > SAW+SUB"};
+/* each is a mix of a triangle, a saw, a square and a square an octave lower, Q15; between two waves the mixes blend */
+static const int16_t wave_mix[WAVES][4] = {{24576, 0, 0, 0}, {0, 32767, 0, 0}, {0, 0, 16384, 0}, {0, 0, 12288, 12288}, {0, 20480, 0, 12288}};
+#define WPOS(knob) ((int32_t)(knob) * 4096 / WSTEP)   /* 4096 a wave */
+static void wave_at(int32_t pos, int32_t m[4])
+{
+    pos = clampi(pos, 0, (WAVES - 1) * 4096);
+    int32_t i = pos >> 12, f = pos & 4095;
+    if (i >= WAVES - 1) { i = WAVES - 2; f = 4096; }
+    for (int32_t k = 0; k < 4; k++) m[k] = wave_mix[i][k] + (((wave_mix[i + 1][k] - wave_mix[i][k]) * f) >> 12);
+}
 static volatile uint8_t eng_now, ek[NENG][4];   /* the engine new notes get; each engine's four EDIT knobs */
 static volatile int32_t e_atk[NENG], e_dec[NENG], e_sus[NENG], e_rel[NENG];   /* Q30, Q24, Q15, Q24 */
 static volatile int32_t width_q15 = Q15, crush_now, echo_q15;
@@ -453,9 +465,17 @@ static void piano_block(voice_t *v, uint32_t vi, int32_t *out, uint32_t n, int32
     for (uint32_t i = 0; i < n; i++) out[i] += sum[i];
 }
 
-static void fm_block(voice_t *v, int32_t *out, uint32_t n, int32_t tone)
+/* RATIO moved by the LFO, `mv` in 1/4096 of a place in the list: it rests on each ratio and slides quickly to the next */
+static uint32_t ratio_at(int32_t knob, int32_t mv)
 {
-    uint32_t ic = v->inc[0], r = ratio_q8[ek[EN_FM][0] % RATIOS], im = (uint32_t)(((uint64_t)ic * r) >> 8);
+    int32_t pos = clampi(knob * 4096 + mv, 0, (RATIOS - 1) * 4096), i = pos >> 12, f = clampi(((pos & 4095) - 2048) * 5 / 2 + 2048, 0, 4096);
+    if (i >= RATIOS - 1) return ratio_q8[RATIOS - 1];
+    f = (((f * f) >> 12) * (3 * 4096 - 2 * f)) >> 12;
+    return (uint32_t)(ratio_q8[i] + (((ratio_q8[i + 1] - ratio_q8[i]) * f) >> 12));
+}
+static void fm_block(voice_t *v, int32_t *out, uint32_t n, int32_t tone, int32_t mv)
+{
+    uint32_t ic = v->inc[0], r = ratio_at(ek[EN_FM][0] % RATIOS, mv), im = (uint32_t)(((uint64_t)ic * r) >> 8);
     int32_t bell = ek[EN_FM][3];
     /* FALL: how fast the brightness goes, down to a quarter of it */
     v->sw = (int32_t)(((int64_t)v->sw * fall_q24[20u + ek[EN_FM][2] * 78u / 100u]) >> 24);
@@ -488,12 +508,11 @@ static void fm_block(voice_t *v, int32_t *out, uint32_t n, int32_t tone)
     v->ph[0] = pc; v->ph[1] = pm; v->ph[2] = pt; v->ph[3] = pb;
 }
 
-static void analog_block(voice_t *v, int32_t *out, uint32_t n, int32_t tone)
+static void analog_block(voice_t *v, int32_t *out, uint32_t n, int32_t tone, int32_t cmv, int32_t wmv)   /* cmv, wmv: the LFO on CUTOFF (Q8 semitones), on WAVE */
 {
-    uint32_t wave = ek[EN_ANALOG][0] % WAVES;
     int32_t reso = ek[EN_ANALOG][2];
     v->sw = (int32_t)(((int64_t)v->sw * e_dec[EN_ANALOG]) >> 24);   /* SWEEP falls with the envelope's DECAY */
-    int32_t cut = 46 * 256 + ek[EN_ANALOG][1] * 200 + (v->pitch - 60 * 256) / 2 + tone / 5 + mul15(v->sw, ek[EN_ANALOG][3] * 143);
+    int32_t cut = 46 * 256 + ek[EN_ANALOG][1] * 200 + (v->pitch - 60 * 256) / 2 + tone / 5 + cmv + mul15(v->sw, ek[EN_ANALOG][3] * 143);
     if (cut < 24 * 256) cut = 24 * 256;
     if (cut > 127 * 256) cut = 127 * 256;
     int32_t f1 = svf_k(cut), f = v->t ? v->f[2] : f1, q = 45000 - reso * 400;
@@ -504,16 +523,22 @@ static void analog_block(voice_t *v, int32_t *out, uint32_t n, int32_t tone)
     const int16_t *tb = &saw_lv[(v->row ? v->row - 1u : 0u) * 1025u];
     uint32_t pa = v->ph[0], pb = v->ph[1], ia = v->inc[0];
     int32_t lo = v->f[0], ba = v->f[1], mk = 32767 - reso * 90;
+    /* the wave: its place glides to where the knob and the LFO want it, and the mix ramps over the block: no steps */
+    int32_t want = clampi(WPOS(ek[EN_ANALOG][0]) + wmv, 0, (WAVES - 1) * 4096), w0 = v->t ? v->f[3] : want, w1 = w0 + (want - w0) / 8;
+    if (w1 == w0) w1 = want;
+    int32_t m0[4], m1[4], dm[4];
+    wave_at(w0, m0);
+    wave_at(w1, m1);
+    v->f[3] = w1;
+    for (uint32_t k = 0; k < 4u; k++) dm[k] = (m1[k] - m0[k]) / (int32_t)SUB;
     for (uint32_t i = 0; i < n; i++) {
         pa += ia; pb += ia >> 1;
-        int32_t in;
-        switch (wave) {
-        case WV_SQUARE: in = (wt(t, pa) - wt(t, pa + 0x80000000u)) >> 1; break;
-        case WV_TRI: { int32_t u = (int32_t)(pa >> 16); in = ((u < 32768 ? u : 65535 - u) - 16384) * 3 / 4; break; }
-        case WV_SAW_SUB: in = (wt(t, pa) * 5 + (wt(tb, pb) - wt(tb, pb + 0x80000000u)) * 3) >> 3; break;
-        case WV_SQR_SUB: in = ((wt(t, pa) - wt(t, pa + 0x80000000u)) + (wt(tb, pb) - wt(tb, pb + 0x80000000u))) * 3 >> 3; break;
-        default: in = wt(t, pa); break;
-        }
+        int32_t sw = wt(t, pa), u = (int32_t)((pa + 0x40000000u) >> 16), in = 0;   /* (the triangle starts at its middle, as the others do) */
+        for (uint32_t k = 0; k < 4u; k++) m0[k] += dm[k];
+        if (m0[0] > 0) in += (((u < 32768 ? u : 65535 - u) - 16384) * m0[0]) >> 15;
+        if (m0[1] > 0) in += (sw * m0[1]) >> 15;
+        if (m0[2] > 0) in += ((sw - wt(t, pa + 0x80000000u)) * m0[2]) >> 15;
+        if (m0[3] > 0) in += ((wt(tb, pb) - wt(tb, pb + 0x80000000u)) * m0[3]) >> 15;
         in = (in * mk) >> 15;
         lo += (f * ba) >> 15;
         int32_t hi = in - lo - ((q * ba) >> 15);
@@ -586,7 +611,7 @@ static void scordatura_block(int32_t *out, uint32_t frames)
             int32_t bend = tgt == LT_PITCH ? mul15(lfo, depth) / 64 : 0;   /* up to two semitones, fine at the low end */
             int32_t tone = k_tone * 420 + (tgt == LT_TONE ? lfo * 2 / 3 : 0);
             int32_t vol = tgt == LT_VOLUME && k_lfo ? Q15 - (mul15(Q15 - lv, depth) >> 1) : Q15;
-            int32_t pan = mul15(k_pan * 655, width_q15) + (tgt == LT_PAN ? lfo : 0);
+            int32_t pan = mul15(k_pan * 655, width_q15);
 
             /* the envelope. With HOLD on, one that would die away stays at a third */
             if (v->gate || v->held) {
@@ -606,8 +631,8 @@ static void scordatura_block(int32_t *out, uint32_t frames)
             int32_t o[SUB] = {0};
             switch (e) {
             case EN_PIANO: piano_block(v, i, o, n, tone); break;
-            case EN_FM: fm_block(v, o, n, tone); break;
-            default: analog_block(v, o, n, tone); break;
+            case EN_FM: fm_block(v, o, n, tone, tgt == LT_RATIO ? lfo * 5 / 8 : 0);   /* (five places each way) */ break;
+            default: analog_block(v, o, n, tone, tgt == LT_CUTOFF ? mul15(lfo, 48 * 256) : 0, tgt == LT_WAVE ? lfo / 4 : 0);   /* (four octaves, two waves each way) */ break;
             }
             int32_t gl1, gr1;
             pan_gains(pan, &gl1, &gr1);

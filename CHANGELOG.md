@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.0.1
+## 0.0.2
+
+- **LFO**: new TARGETS: **RATIO** (FM), **CUTOFF** and **WAVE** (ANALOG). PAN is no longer one.
+- **ANALOG**: **WAVE** is smooth: TRIANGLE, SAW, SQUARE, SQUARE + SUB, SAW + SUB, and everything between them.
+
+## 0.0.1 (a test version, not released)
 
 The first SCORDATURA, on Dinghy (from HOCKET 0.0.1): a synth out of tune on purpose. See
 [the operator manual](docs/OPERATOR-MANUAL.md).
@@ -11,5 +16,5 @@ The first SCORDATURA, on Dinghy (from HOCKET 0.0.1): a synth out of tune on purp
 - **Hold HOME**: chance. **Hold OCT+**: copy the octave. **Hold OCT−**: back to normal. **HOME and OCT−**: undo.
 - **SAVE**: 8 slots for the notes' settings, and **MORPH** from one to another, by hand or in up to a minute.
 - **PIANO** (prepared: felt, rubber, screw, coin, or something else on every key), **FM**, **ANALOG**. 9 sounds. **EDIT held**: DICE.
-- **LFO** on PITCH, TONE, VOLUME or PAN. **CRUSH**, stereo **ECHO** with TIME, **HALL**. **SEL**: HOLD.
+- **LFO** on PITCH, TONE or VOLUME. **CRUSH**, stereo **ECHO** with TIME, **HALL**. **SEL**: HOLD.
 - **ARP**, and a **SEQ** of 32 steps with SHIFT. 55 scales. MIDI.

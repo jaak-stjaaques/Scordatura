@@ -10,7 +10,7 @@
 </p>
 
 > [!WARNING]
-> Not tested on a real FM-1 yet: use at your own risk.
+> Tested on a real FM-1, but use at your own risk.
 
 SCORDATURA is a synth for the **M‑VAVE FM‑1** that is **out of tune on purpose**. Every note of the keyboard has a tuning, an LFO rate,
 a place in the stereo field and a tone of its own. (*Scordatura* is what string players call it when they tune an instrument "wrong"
@@ -21,7 +21,8 @@ on purpose.)
 - The **ARP** and the **SEQ** play the notes with their settings, and follow the knobs while they run.
 - **Hold HOME**: chance. **Hold OCT+**: copy this octave to the others. **HOME and OCT−**: undo.
 - **8 SLOTS** for your tunings, and **MORPH** to slide from one to another, by hand or in up to a minute.
-- Three engines that do not detune themselves: **PIANO** (a prepared piano: felt, rubber, screws, coins), **FM**, **ANALOG**.
+- Three engines that do not detune themselves: **PIANO** (a prepared piano: felt, rubber, screws, coins), **FM**, **ANALOG** (its waves
+  melt into each other). The notes' LFOs move PITCH, TONE, VOLUME, FM's RATIO, or ANALOG's CUTOFF and WAVE.
 - **SEL**: HOLD. **CRUSH**, a stereo **ECHO**, **HALL**, 55 scales, MIDI.
 
 **[The operator manual](docs/OPERATOR-MANUAL.md)** has every page, with pictures.
